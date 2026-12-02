@@ -1,0 +1,33 @@
+[package]
+name = "laravel-permission"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Roles and permissions for Laravel Rust: a port of spatie/laravel-permission."
+repository = "https://github.com/rivervo/laravel-permission"
+readme = "README.md"
+keywords = ["laravel", "permissions", "roles", "rbac", "acl"]
+categories = ["web-programming", "authentication"]
+include = ["src/**", "database/migrations/**", "resources/stubs/**", "build.rs", "Cargo.toml", "README.md", "LICENSE.md", "rustfmt.toml"]
+
+[features]
+## Enables Laravel's SQLite driver. Applications usually enable their driver on `laravel-rust`
+## themselves, so these features only matter when nothing else selects a driver.
+sqlite = ["laravel-rust/database-sqlite"]
+## Enables Laravel's PostgreSQL driver.
+postgres = ["laravel-rust/database-postgres"]
+## Enables Laravel's MySQL and MariaDB driver.
+mysql = ["laravel-rust/database-mysql"]
+
+[dependencies]
+laravel-rust = { version = "0.1.4", default-features = false, features = ["database"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+laravel-rust = { version = "0.1.4", default-features = false, features = ["database", "database-sqlite"] }
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
