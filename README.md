@@ -66,6 +66,8 @@ laravel migrate
 
 If you enable [teams](#teams) or change table or column names, do it in `with_config` before you run the migration the first time.
 
+To customize the migration, copy it into your application with `laravel permission:publish` (PHP's `vendor:publish --tag=permission-migrations`) and register the provider with `.ignore_migrations()`.
+
 ## Configuration
 
 `PermissionConfig` is `config/permission.php`. Change any setting in `with_config`:
@@ -415,6 +417,7 @@ or run `laravel permission:cache-reset`.
 | `permission:show [guard] [default\|borderless\|compact\|box]` | Shows a table of roles and permissions per guard |
 | `permission:cache-reset` | Forgets the permission cache |
 | `permission:setup-teams` | Writes the migration that adds the team columns |
+| `permission:publish [--force]` | Copies the package's migration into `database/migrations`: `vendor:publish --tag=permission-migrations` |
 
 ## Errors
 
@@ -452,7 +455,7 @@ cargo test
 - `model_type` stores the model's morph name, such as `user`, rather than its PHP class name.
 - Roles and permissions are the package's `Role` and `Permission` structs with integer keys; PHP's custom model classes (`models.role`, `models.permission`) and UUID keys for them aren't supported. Your own models may use any key type, but the migration's `model_id` columns are big integers, so other keys need a migration of your own (`ignore_migrations()`). `models.team` and `models.default_model` become type parameters (`teams::<Team>()`, `assign_to_models::<User>(..)`).
 - Without `soft deletes` in Laravel Rust, deleting a registered model always removes its roles and permissions; `delete_quietly()` skips the model events and so keeps them.
-- The migration is registered by the provider instead of published; `ignore_migrations()` leaves it out when you create the tables yourself.
+- The provider registers the migration, so publishing it is optional: `permission:publish` copies it, and `ignore_migrations()` leaves the package's own out. The configuration has no file to publish; it is changed in `with_config`.
 - Not ported, because Laravel Rust has nothing to attach them to: the Blade directives (pass booleans from your handler instead), the `about` command entry, Passport client credentials (`use_passport_client_credentials`), the Octane listener (`register_octane_reset_listener`), `cache.column_names_except` (the cached rows have fixed columns), and assigning roles to models that aren't saved yet.
 - `permission:show` labels team groups as PHP does: by the group's position (`Team ID: NULL`, `Team ID: 1`, ...), not by the team's key.
 

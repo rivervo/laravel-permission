@@ -237,3 +237,45 @@ async fn can_setup_teams_and_decline() {
 
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+#[laravel::test]
+async fn can_publish_the_migration() {
+    let base = std::env::temp_dir().join(format!("laravel-permission-publish-{}", std::process::id()));
+    let migrations = base.join("database/migrations");
+
+    let app = common::configure()
+        .with_envs([("APP_BASE_PATH", base.to_str().unwrap())])
+        .create();
+
+    app.command("permission:publish")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("_create_permission_tables.rs");
+
+    let files: Vec<_> = std::fs::read_dir(&migrations)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(files.len(), 1);
+    let contents = std::fs::read_to_string(&files[0]).unwrap();
+    assert_eq!(contents, laravel_permission::migration());
+    assert!(contents.contains("use laravel_permission::PermissionConfig;"));
+    assert!(!contents.contains("crate::"));
+
+    // A second publish keeps the copy unless forced.
+    std::fs::write(&files[0], "changed").unwrap();
+    app.command("permission:publish")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("already exists");
+    assert_eq!(std::fs::read_to_string(&files[0]).unwrap(), "changed");
+
+    app.command("permission:publish --force").await.assert_successful();
+    assert_eq!(
+        std::fs::read_to_string(&files[0]).unwrap(),
+        laravel_permission::migration()
+    );
+    assert_eq!(std::fs::read_dir(&migrations).unwrap().count(), 1);
+
+    std::fs::remove_dir_all(&base).unwrap();
+}
