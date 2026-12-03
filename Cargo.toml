@@ -19,6 +19,9 @@ sqlite = ["laravel-rust/database-sqlite"]
 postgres = ["laravel-rust/database-postgres"]
 ## Enables Laravel's MySQL and MariaDB driver.
 mysql = ["laravel-rust/database-mysql"]
+## Reads and writes the permission cache in a `redis` cache store directly, byte for byte as PHP's
+## Redis store does, so a PHP application can share it.
+redis = ["laravel-rust/redis"]
 
 [dependencies]
 laravel-rust = { version = "0.1.4", default-features = false, features = ["database"] }

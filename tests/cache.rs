@@ -3,13 +3,111 @@
 
 mod common;
 
-use common::fixtures;
+use common::{PHP_EMPTY_PAYLOAD, PHP_PAYLOAD, PHP_TEAMS_PAYLOAD, fixtures, php_fixtures};
+use std::time::Duration;
+
 use laravel::cache;
 use laravel::db::{self, values};
 use laravel::testing::prelude::*;
 use laravel_permission::{HasPermissions, HasRoles, Permission, PermissionConfig, Role, forget_cached_permissions};
 
 const KEY: &str = "spatie.permission.cache";
+
+#[laravel::test(app = common::create)]
+async fn caches_the_permissions_as_php_serializes_them(_app: Application) -> laravel::Result<()> {
+    php_fixtures().await?;
+    forget_cached_permissions().await?;
+
+    Permission::all().await?;
+
+    assert_eq!(cache::get::<String>(KEY).await?.as_deref(), Some(PHP_PAYLOAD));
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create_with_teams)]
+async fn caches_team_roles_as_php_serializes_them(_app: Application) -> laravel::Result<()> {
+    Permission::create("edit-articles").await?;
+    let admin = Role::create("admin").team(None).await?;
+    let seven = Role::create("writer").team(7).await?;
+    let eight = Role::create("writer").team(8).await?;
+    admin.give_permission_to("edit-articles").await?;
+    seven.give_permission_to("edit-articles").await?;
+    eight.give_permission_to("edit-articles").await?;
+    forget_cached_permissions().await?;
+
+    Permission::all().await?;
+
+    assert_eq!(cache::get::<String>(KEY).await?.as_deref(), Some(PHP_TEAMS_PAYLOAD));
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn caches_no_permissions_as_php_serializes_them(_app: Application) -> laravel::Result<()> {
+    Permission::all().await?;
+
+    assert_eq!(cache::get::<String>(KEY).await?.as_deref(), Some(PHP_EMPTY_PAYLOAD));
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn reads_the_permissions_php_cached(_app: Application) -> laravel::Result<()> {
+    php_fixtures().await?;
+    let user = common::user("php@test.com").await?;
+    user.assign_role("editor").await?;
+    cache::put(KEY, PHP_PAYLOAD, Duration::from_secs(60)).await?;
+
+    db::table("permissions")
+        .insert(values! { name: "sneaky", guard_name: "web" })
+        .await?;
+
+    let names: Vec<String> = Permission::all()
+        .await?
+        .into_iter()
+        .map(|permission| permission.name)
+        .collect();
+    assert_eq!(names, ["edit-articles", "edit-news", "edit-blog", "admin-permission"]);
+    assert!(Permission::find_by_name("sneaky", None).await.is_err());
+    assert_eq!(Permission::find_by_name("admin-permission", Some("admin")).await?.id, 4);
+    assert!(user.has_permission_to("edit-news", None).await?);
+    assert!(!user.has_permission_to("edit-articles", None).await?);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create_with_teams)]
+async fn reads_the_team_roles_php_cached(_app: Application) -> laravel::Result<()> {
+    Permission::create("edit-articles").await?;
+    Role::create("admin").team(None).await?;
+    Role::create("writer").team(7).await?;
+    Role::create("writer").team(8).await?;
+    let user = common::user("php@test.com").await?;
+    laravel_permission::set_permissions_team_id(Some(7));
+    user.assign_role("writer").await?;
+    cache::put(KEY, PHP_TEAMS_PAYLOAD, Duration::from_secs(60)).await?;
+
+    assert!(user.has_permission_to("edit-articles", None).await?);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn replaces_a_cached_value_php_cannot_read(_app: Application) -> laravel::Result<()> {
+    php_fixtures().await?;
+    cache::put(
+        KEY,
+        serde_json::json!({ "permissions": [], "roles": [] }),
+        Duration::from_secs(60),
+    )
+    .await?;
+
+    assert_eq!(Permission::all().await?.len(), 4);
+    assert_eq!(cache::get::<String>(KEY).await?.as_deref(), Some(PHP_PAYLOAD));
+
+    Ok(())
+}
 
 #[laravel::test(app = common::create)]
 async fn can_cache_the_permissions(_app: Application) -> laravel::Result<()> {

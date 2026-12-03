@@ -104,6 +104,7 @@ Application::configure()
 | `cache.expiration_time` | `cache.expiration_time` | 24 hours |
 | `cache.key` | `cache.key` | `spatie.permission.cache` |
 | `cache.store` | `cache.store` | `default` |
+| `cache.column_names_except` | `cache.column_names_except` | `created_at`, `updated_at`, `deleted_at` |
 | `auth.defaults.guard` | `guard` (from `AUTH_GUARD`) | `web` |
 
 Like `config/permission.php`, the section reads no environment variables of its own. `guard` stands in for Laravel's `auth.defaults.guard`, which Laravel Rust doesn't have, and reads the same `AUTH_GUARD` variable.
@@ -407,6 +408,20 @@ laravel_permission::forget_cached_permissions().await?;
 
 or run `laravel permission:cache-reset`.
 
+### Sharing the cache with a PHP application
+
+The cache holds what PHP's `PermissionRegistrar` caches: the compact `alias`, `permissions` and `roles` array, written with PHP's `serialize()`. A PHP application and a Rust application that use the same database can share the cache: each reads what the other cached, and either one's `forget_cached_permissions()` or `permission:cache-reset` forgets it for both.
+
+Share it through Redis, and enable the crate's `redis` feature, so the package reads and writes the key directly as PHP's Redis store does:
+
+```shell
+cargo add laravel-permission --features redis
+```
+
+Use the same Redis database and key on both sides: Laravel Rust's `CACHE_PREFIX` is PHP's Redis prefix (`database.redis.options.prefix`) followed by its cache prefix (`cache.prefix`), such as `my_app_database_my_app_cache_`. Other cache stores hold the payload as a string value, which Laravel Rust's stores encode as JSON, so only Rust applications share them.
+
+Permissions read from the cache, in PHP and here, leave out the columns of `cache.column_names_except`, so their `created_at` and `updated_at` are `None`.
+
 ## Console commands
 
 | Command | Does |
@@ -450,13 +465,13 @@ cargo test
 
 - Methods that read or write the database are `async` and return `laravel::Result`; PHP's exceptions are error types (see [Errors](#errors)). Methods take the guard as an explicit `Option<&str>`.
 - Laravel Rust has no string-keyed `Gate`, so `$user->can('edit articles')` is `user.can(permission_to("edit articles"), ())`, and `Gate::before` callbacks are registered on the provider. Those callbacks apply to permission checks and the middleware, not to your policy methods.
-- Relations aren't cached on the model as Eloquent's loaded relations are: `has_role` and the other checks read the user's roles and permissions when they run. The permission cache works as in PHP.
+- Relations aren't cached on the model as Eloquent's loaded relations are: `has_role` and the other checks read the user's roles and permissions when they run. The permission cache works as in PHP, and holds the same payload (see [Sharing the cache with a PHP application](#sharing-the-cache-with-a-php-application)).
 - The team id lives in the context of the request, job or command rather than on a singleton. The Octane reset listener isn't needed: each request loads permissions from the cache on its own.
 - `model_type` stores the model's morph name, such as `user`, rather than its PHP class name.
 - Roles and permissions are the package's `Role` and `Permission` structs with integer keys; PHP's custom model classes (`models.role`, `models.permission`) and UUID keys for them aren't supported. Your own models may use any key type, but the migration's `model_id` columns are big integers, so other keys need a migration of your own (`ignore_migrations()`). `models.team` and `models.default_model` become type parameters (`teams::<Team>()`, `assign_to_models::<User>(..)`).
 - Without `soft deletes` in Laravel Rust, deleting a registered model always removes its roles and permissions; `delete_quietly()` skips the model events and so keeps them.
 - The provider registers the migration, so publishing it is optional: `permission:publish` copies it, and `ignore_migrations()` leaves the package's own out. The configuration has no file to publish; it is changed in `with_config`.
-- Not ported, because Laravel Rust has nothing to attach them to: the Blade directives (pass booleans from your handler instead), the `about` command entry, Passport client credentials (`use_passport_client_credentials`), the Octane listener (`register_octane_reset_listener`), `cache.column_names_except` (the cached rows have fixed columns), and assigning roles to models that aren't saved yet.
+- Not ported, because Laravel Rust has nothing to attach them to: the Blade directives (pass booleans from your handler instead), the `about` command entry, Passport client credentials (`use_passport_client_credentials`), the Octane listener (`register_octane_reset_listener`), and assigning roles to models that aren't saved yet.
 - `permission:show` labels team groups as PHP does: by the group's position (`Team ID: NULL`, `Team ID: 1`, ...), not by the team's key.
 
 ## License

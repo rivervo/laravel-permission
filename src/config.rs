@@ -148,6 +148,8 @@ pub struct CacheConfig {
     /// application doesn't define falls back to no shared cache, as Laravel's `array` store
     /// does.
     pub store: String,
+    /// The columns the cache leaves out of each role and permission: `column_names_except`.
+    pub column_names_except: Vec<String>,
 }
 
 impl Default for CacheConfig {
@@ -156,6 +158,7 @@ impl Default for CacheConfig {
             expiration_time: Duration::from_secs(24 * 60 * 60).into(),
             key: "spatie.permission.cache".into(),
             store: "default".into(),
+            column_names_except: vec!["created_at".into(), "updated_at".into(), "deleted_at".into()],
         }
     }
 }
