@@ -13,6 +13,8 @@ use crate::gate::Gate;
 use crate::ops;
 use crate::traits::{HasRoles, subject};
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 /// Registers the package's configuration, migration, commands and `Gate` callbacks.
 ///
 /// ```ignore
@@ -95,7 +97,7 @@ impl ServiceProvider for PermissionServiceProvider {
         }
 
         if self.registers_migrations {
-            app.migrations().add(laravel::db::migrations!("database/migrations"));
+            app.migrations().add(migrations());
         }
 
         app.discover(env!("CARGO_CRATE_NAME"));
