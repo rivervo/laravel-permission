@@ -7,6 +7,8 @@ use laravel::model::{create, model};
 use laravel::testing::prelude::*;
 use laravel_permission::{HasPermissions, HasRoles, Permission, PermissionConfig, PermissionServiceProvider, Role};
 
+laravel::db::migrations!(pub(crate) fn test_migrations = "tests/database/migrations");
+
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
@@ -64,7 +66,7 @@ pub fn configure_with(provider: PermissionServiceProvider) -> ApplicationBuilder
         .with_auth(|auth, _| {
             auth.session::<laravel::model::Users<User>>();
         })
-        .with_migrations(laravel::db::migrations!("tests/database/migrations"))
+        .with_migrations(test_migrations())
         .refresh_database()
 }
 
