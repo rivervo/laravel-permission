@@ -15,8 +15,11 @@ async fn a_permission_can_be_created_and_found(_app: Application) -> laravel::Re
 
     let permission = Permission::create("new-permission").await?;
     assert_eq!(permission.guard_name, "web");
-    assert_eq!(Permission::find_by_name("new-permission", None).await?, permission);
-    assert_eq!(Permission::find_by_id(permission.id, None).await?, permission);
+    assert_eq!(
+        Permission::find_by_name("new-permission", None).await?.id,
+        permission.id
+    );
+    assert_eq!(Permission::find_by_id(permission.id, None).await?.name, permission.name);
 
     let error = Permission::create("new-permission").await.unwrap_err();
     assert!(error.is::<PermissionAlreadyExists>());

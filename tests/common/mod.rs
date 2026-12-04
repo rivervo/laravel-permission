@@ -129,3 +129,26 @@ pub async fn fixtures() -> laravel::Result<Fixtures> {
 pub async fn user(email: &str) -> laravel::Result<User> {
     create!(User { email: email }).await
 }
+
+pub const PHP_PAYLOAD: &str = include_str!("../fixtures/php/permissions.txt");
+pub const PHP_TEAMS_PAYLOAD: &str = include_str!("../fixtures/php/permissions_teams.txt");
+pub const PHP_EMPTY_PAYLOAD: &str = include_str!("../fixtures/php/permissions_empty.txt");
+
+/// The records `tests/fixtures/php/generate.php` creates in PHP, in the same order.
+pub async fn php_fixtures() -> laravel::Result<()> {
+    Permission::create("edit-articles").await?;
+    Permission::create("edit-news").await?;
+    Permission::create("edit-blog").await?;
+    Permission::create("admin-permission").guard("admin").await?;
+
+    let writer = Role::create("writer").await?;
+    let editor = Role::create("editor").await?;
+    Role::create("unused").await?;
+    let admin = Role::create("admin").guard("admin").await?;
+
+    editor.give_permission_to("edit-news").await?;
+    writer.give_permission_to(["edit-articles", "edit-news"]).await?;
+    admin.give_permission_to("admin-permission").await?;
+
+    Ok(())
+}
