@@ -26,13 +26,41 @@ fn with_redis_store() -> Application {
         NEXT.fetch_add(1, Ordering::Relaxed)
     );
 
+    // Without a Redis server, the application keeps its default store, so it boots (the
+    // migration forgets the cached permissions) and the tests return early.
+    let reachable = redis_is_reachable();
+
     common::configure()
         .with_config(move |config, _| {
             let cache = config.section_mut::<Cache>();
-            cache.default = "redis".into();
+            if reachable {
+                cache.default = "redis".into();
+            }
             cache.prefix = prefix.clone();
         })
         .create()
+}
+
+/// Whether a Redis server accepts connections at `REDIS_URL`'s host and port.
+fn redis_is_reachable() -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+
+    let url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379".into());
+    let rest = url.split_once("://").map_or(url.as_str(), |(_, rest)| rest);
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
+    let host_port = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+    let address = if host_port.contains(':') {
+        host_port.to_owned()
+    } else {
+        format!("{host_port}:6379")
+    };
+
+    address
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut addresses| addresses.next())
+        .is_some_and(|address| TcpStream::connect_timeout(&address, Duration::from_secs(1)).is_ok())
 }
 
 /// The key PHP's Redis store uses, when the Rust cache prefix is PHP's Redis and cache prefixes.

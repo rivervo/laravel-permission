@@ -4,14 +4,18 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-04
+
+- Requires laravel-rust 0.2 (`laravel-rust = "0.2"`): the provider declares its migration with `laravel::db::migrations!` at module level, as 0.2 requires. Support laravel-rust 0.2, thanks @MElkmeshi, #2. See laravel-rust's upgrade guide for the application side (sticky connections by default, `first_or_create` / `update_or_create` read from the writer).
+
 ### Fixed
 
-- The permission cache holds PHP's payload: the compact `alias`, `permissions` and `roles` array, written with PHP's `serialize()`, instead of a JSON payload under the same `spatie.permission.cache` key. A PHP application and a Rust application sharing a cache no longer overwrite each other's payload with one the other can't read, and each reads what the other cached. A cached value in the old format is replaced on the next load.
+- The permission cache holds PHP's payload: the compact `alias`, `permissions` and `roles` array, written with PHP's `serialize()`, instead of a JSON payload under the same `spatie.permission.cache` key. A PHP application and a Rust application sharing a cache no longer overwrite each other's payload with one the other can't read, and each reads what the other cached. A cached value in the old format is replaced on the next load. Thanks @MElkmeshi, #1.
 
 ### Added
 
-- The `redis` feature reads and writes the cache key in a `redis` store directly, byte for byte as PHP's Redis store does.
-- `cache.column_names_except`, the columns the cache leaves out, as in PHP. Permissions read from the cache now have no `created_at` or `updated_at`, as in PHP.
+- The `redis` feature reads and writes the cache key in a `redis` store directly, byte for byte as PHP's Redis store does (#1).
+- `cache.column_names_except`, the columns the cache leaves out, as in PHP. Permissions read from the cache now have no `created_at` or `updated_at`, as in PHP (#1).
 
 ## 0.1.1 — 2026-12-02
 
