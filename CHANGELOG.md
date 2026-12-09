@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-09
+
+### Changed
+
+- Requires laravel-rust 0.3 (unified database API without sqlx). Applications on laravel-rust 0.2 keep using 0.2.x.
+
 ## 0.2.0 — 2026-12-04
 
 - Requires laravel-rust 0.2 (`laravel-rust = "0.2"`): the provider declares its migration with `laravel::db::migrations!` at module level, as 0.2 requires. Support laravel-rust 0.2, thanks @MElkmeshi, #2. See laravel-rust's upgrade guide for the application side (sticky connections by default, `first_or_create` / `update_or_create` read from the writer).

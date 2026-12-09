@@ -3,7 +3,7 @@
 use std::future::{Future, IntoFuture};
 use std::pin::Pin;
 
-use laravel::db::{self, AnyRow, Builder, Condition, FromRow, IntoExpr, Values, col};
+use laravel::db::{self, Builder, Condition, FromRow, IntoExpr, Row, Values, col};
 use laravel::model::{Model, ModelKey};
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -50,7 +50,7 @@ pub struct Permission {
 }
 
 impl FromRow for Role {
-    fn from_row(row: &AnyRow) -> laravel::Result<Self> {
+    fn from_row(row: &Row) -> laravel::Result<Self> {
         let team_key = config::current().column_names.team_foreign_key;
         let team_id = if row.column_names().contains(&team_key.as_str()) {
             row.try_get::<Option<TeamId>>(team_key.as_str())?

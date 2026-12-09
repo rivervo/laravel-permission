@@ -1,9 +1,9 @@
 //! `create_permission_tables`: the five tables, named by `PermissionConfig::table_names`.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 use crate::PermissionConfig;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let config = laravel::config().section::<PermissionConfig>().clone();
     let teams = config.teams;
     let tables = &config.table_names;

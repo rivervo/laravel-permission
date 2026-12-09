@@ -18,7 +18,7 @@ fn create() -> Application {
 }
 
 /// The tables `create_permission_tables` makes without teams.
-async fn create_tables_without_teams(tx: &mut db::AnyTransaction<'_>) -> laravel::Result<()> {
+async fn create_tables_without_teams(tx: &mut db::Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("permissions", |table| {
             table.id();

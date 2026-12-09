@@ -1,6 +1,6 @@
 [package]
 name = "laravel-permission"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -24,13 +24,13 @@ mysql = ["laravel-rust/database-mysql"]
 redis = ["laravel-rust/redis"]
 
 [dependencies]
-laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.3", default-features = false, features = ["database"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 
 [dev-dependencies]
-laravel-rust = { version = "0.2", default-features = false, features = ["database", "database-sqlite"] }
+laravel-rust = { version = "0.3", default-features = false, features = ["database", "database-sqlite"] }
 
 [package.metadata.docs.rs]
 features = ["sqlite"]

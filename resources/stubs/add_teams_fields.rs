@@ -1,10 +1,10 @@
 //! `add_teams_fields`: adds the team column to the roles and model pivot tables, written by
 //! `permission:setup-teams`.
 
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 use laravel_permission::PermissionConfig;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let config = laravel::config().section::<PermissionConfig>().clone();
     let tables = &config.table_names;
     let pivot_role = config.pivot_role().to_owned();

@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use laravel::cache::{self, Repository};
-use laravel::db::{self, AnyRow, FromRow, col};
+use laravel::db::{self, FromRow, Row, col};
 use laravel::time::Timestamp;
 
 use crate::config::{self, PermissionConfig};
@@ -275,7 +275,7 @@ async fn write(store: &Repository, config: &PermissionConfig, payload: String) -
 struct Attributes(Vec<(String, Value)>);
 
 impl FromRow for Attributes {
-    fn from_row(row: &AnyRow) -> laravel::Result<Self> {
+    fn from_row(row: &Row) -> laravel::Result<Self> {
         let except = config::current().cache.column_names_except;
 
         row.column_names()
@@ -305,7 +305,7 @@ impl Attributes {
 }
 
 /// A column's value as PHP's PDO returns it.
-fn attribute(row: &AnyRow, index: usize) -> laravel::Result<Value> {
+fn attribute(row: &Row, index: usize) -> laravel::Result<Value> {
     if let Ok(int) = row.try_get::<Option<i64>>(index) {
         return Ok(int.map_or(Value::Null, Value::Int));
     }
