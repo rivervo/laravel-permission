@@ -1,0 +1,12 @@
+{
+  "ports": "spatie/laravel-permission",
+  "parity": "partial",
+  "missing": [
+    "Blade directives (@role, @hasrole, @can and others)",
+    "Custom Role and Permission models (models.role, models.permission)",
+    "UUID keys for roles and permissions",
+    "Passport client credentials (use_passport_client_credentials)",
+    "Assigning roles to models that aren't saved yet",
+    "about command entry"
+  ]
+}
