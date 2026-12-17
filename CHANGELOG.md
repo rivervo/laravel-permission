@@ -2,9 +2,12 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.0 — 2026-12-17
 
-- Supports laravel-rust 0.4: the requirement is now `>=0.3, <1`. Applications on laravel-rust 0.3 keep working.
+### Changed
+
+- Requires laravel-rust 0.4 (`laravel-rust = "0.4"`). Applications on laravel-rust 0.3 keep using 0.3.x. Thanks @MElkmeshi, #3.
+- The `role`, `permission` and `role_or_permission` middleware hand the request mutably to the guard given with `.via::<G>()`, since `RequestGuard::user` takes `&mut Request` in laravel-rust 0.4. An application's own request guard implements the new signature.
 
 ## 0.3.0 — 2026-12-09
 
