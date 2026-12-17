@@ -18,7 +18,7 @@ pub struct AdminGuard;
 impl RequestGuard for AdminGuard {
     type User = Admin;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<Admin>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<Admin>> {
         let Some(id) = request.header("x-admin-id").and_then(|id| id.parse::<i64>().ok()) else {
             return Ok(None);
         };

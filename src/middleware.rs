@@ -15,7 +15,7 @@ use crate::refs::RoleRef;
 use crate::traits::HasRoles;
 
 type UserFuture<'a, U> = Pin<Box<dyn Future<Output = laravel::Result<Option<U>>> + Send + 'a>>;
-type FindUser<U> = for<'a> fn(&'a Request) -> UserFuture<'a, U>;
+type FindUser<U> = for<'a> fn(&'a mut Request) -> UserFuture<'a, U>;
 
 /// The names a middleware takes: a string of names separated by `|`, or a list of names.
 pub trait IntoNames {
@@ -48,11 +48,11 @@ impl<T: AsRef<str>> IntoNames for Vec<T> {
     }
 }
 
-fn session_user<U: Authenticatable>(request: &Request) -> UserFuture<'_, U> {
+fn session_user<U: Authenticatable>(request: &mut Request) -> UserFuture<'_, U> {
     Box::pin(request.user::<U>())
 }
 
-fn guard_user<G: RequestGuard>(request: &Request) -> UserFuture<'_, G::User> {
+fn guard_user<G: RequestGuard>(request: &mut Request) -> UserFuture<'_, G::User> {
     Box::pin(async move { laravel::resolve::<G>().await?.user(request).await })
 }
 
@@ -88,7 +88,7 @@ macro_rules! middleware {
                 &self.names
             }
 
-            async fn user(&self, request: &Request) -> laravel::Result<U> {
+            async fn user(&self, request: &mut Request) -> laravel::Result<U> {
                 match (self.find_user)(request).await? {
                     Some(user) => Ok(user),
                     None => Err(Unauthorized::not_logged_in().into()),
@@ -153,8 +153,8 @@ middleware!(
 );
 
 impl<U: HasRoles + Authenticatable> Middleware for RoleMiddleware<U> {
-    async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        let user = self.user(&request).await?;
+    async fn handle(&self, mut request: Request, next: Next) -> laravel::Result<Response> {
+        let user = self.user(&mut request).await?;
         let roles = roles(&self.names);
 
         if !user.has_any_role(roles).await? {
@@ -166,8 +166,8 @@ impl<U: HasRoles + Authenticatable> Middleware for RoleMiddleware<U> {
 }
 
 impl<U: HasRoles + Authenticatable> Middleware for PermissionMiddleware<U> {
-    async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        let user = self.user(&request).await?;
+    async fn handle(&self, mut request: Request, next: Next) -> laravel::Result<Response> {
+        let user = self.user(&mut request).await?;
 
         if !gate::allows_any(&user, &self.names).await? {
             return Err(Unauthorized::for_permissions(self.names.clone()).into());
@@ -178,8 +178,8 @@ impl<U: HasRoles + Authenticatable> Middleware for PermissionMiddleware<U> {
 }
 
 impl<U: HasRoles + Authenticatable> Middleware for RoleOrPermissionMiddleware<U> {
-    async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        let user = self.user(&request).await?;
+    async fn handle(&self, mut request: Request, next: Next) -> laravel::Result<Response> {
+        let user = self.user(&mut request).await?;
 
         if !gate::allows_any(&user, &self.names).await? && !user.has_any_role(roles(&self.names)).await? {
             return Err(Unauthorized::for_roles_or_permissions(self.names.clone()).into());
