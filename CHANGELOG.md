@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.6.0 — 2026-12-30
+
+### Changed
+
+- Requires laravel-rust 0.7 (`laravel-rust = "0.7"`). The crate needed no code changes: its tables are named explicitly, and the test user models don't clash with the `token_can` method and `two_factor` field that `#[derive(Authenticatable)]` adds since laravel-rust 0.6. Applications on laravel-rust 0.5 keep using 0.5.x. This release covers both laravel-rust 0.6 and 0.7.
+- Cargo.lock updated to the latest compatible dependencies.
+
 ## 0.5.0 — 2026-12-24
 
 ### Changed
